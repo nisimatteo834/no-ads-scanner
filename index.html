@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14161a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Scanner">
+  <title>Scanner</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Elenco pagine -->
+  <section id="home" class="screen active">
+    <header class="bar">
+      <h1>Scanner</h1>
+      <button id="btn-clear" class="ghost" hidden>Svuota</button>
+    </header>
+    <main id="pages" class="pages"></main>
+    <div id="empty" class="empty">
+      <div class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="64" height="64"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>
+      </div>
+      <p>Nessuna pagina.<br>Scatta una foto o importala dalla galleria.</p>
+    </div>
+    <footer class="bar bottom">
+      <label class="btn secondary" title="Importa dalla galleria">
+        <input id="in-gallery" type="file" accept="image/*" multiple hidden>
+        Galleria
+      </label>
+      <label class="btn primary big" title="Scatta una foto">
+        <input id="in-camera" type="file" accept="image/*" capture="environment" hidden>
+        Scansiona
+      </label>
+      <button id="btn-pdf" class="btn secondary" disabled>PDF</button>
+    </footer>
+  </section>
+
+  <!-- Ritaglio -->
+  <section id="crop" class="screen">
+    <header class="bar">
+      <button id="crop-cancel" class="ghost">Annulla</button>
+      <h1>Ritaglia</h1>
+      <button id="crop-ok" class="ghost strong">Avanti</button>
+    </header>
+    <div class="stage"><canvas id="crop-canvas"></canvas></div>
+    <footer class="bar bottom tools">
+      <button id="crop-auto" class="tool">Rileva</button>
+      <button id="crop-full" class="tool">Tutta</button>
+    </footer>
+  </section>
+
+  <!-- Modifica / filtri -->
+  <section id="edit" class="screen">
+    <header class="bar">
+      <button id="edit-delete" class="ghost danger">Elimina</button>
+      <h1 id="edit-title">Pagina</h1>
+      <button id="edit-done" class="ghost strong">Fatto</button>
+    </header>
+    <div class="stage"><img id="edit-img" alt="Anteprima pagina"></div>
+    <div id="filters" class="filters"></div>
+    <footer class="bar bottom tools">
+      <button id="edit-crop" class="tool">Ritaglia</button>
+      <button id="edit-rotate" class="tool">Ruota</button>
+      <label class="tool">
+        <input id="in-camera-next" type="file" accept="image/*" capture="environment" hidden>
+        + Pagina
+      </label>
+    </footer>
+  </section>
+
+  <!-- Esporta -->
+  <dialog id="pdf-dialog">
+    <form method="dialog">
+      <h2>Crea PDF</h2>
+      <label>Nome file
+        <input id="pdf-name" type="text" autocomplete="off">
+      </label>
+      <label>Formato pagina
+        <select id="pdf-size">
+          <option value="a4">A4</option>
+          <option value="fit">Adatta all'immagine</option>
+        </select>
+      </label>
+      <label>Qualità
+        <select id="pdf-quality">
+          <option value="0.92">Alta</option>
+          <option value="0.8" selected>Media (file più leggero)</option>
+          <option value="0.6">Bassa (per email)</option>
+        </select>
+      </label>
+      <p id="pdf-info" class="muted"></p>
+      <div class="row">
+        <button value="cancel" class="btn secondary">Annulla</button>
+        <button id="pdf-download" value="download" class="btn secondary">Salva</button>
+        <button id="pdf-share" value="share" class="btn primary">Condividi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="busy" class="busy" hidden><div class="spinner"></div><span id="busy-text">Elaborazione…</span></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
