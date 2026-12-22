@@ -1,5 +1,5 @@
 // Service worker: rende l'app disponibile offline. Cambia VERSION a ogni rilascio.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'scanner-' + VERSION;
 const FILES = [
   './',

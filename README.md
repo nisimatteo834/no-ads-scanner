@@ -5,10 +5,11 @@ Niente pubblicità, niente account, nessun dato inviato a server: tutto viene el
 
 ## Funzioni
 
-- **Scansiona** con la fotocamera oppure importa dalla **galleria** (anche più foto insieme)
+- **Scansiona** con la fotocamera oppure importa dalla **galleria** (anche più foto insieme, ritagliandole una per una o tutte in automatico)
 - **Ritaglio automatico** del foglio, con angoli regolabili a mano (lente d'ingrandimento mentre trascini)
 - **Correzione prospettiva**: il foglio fotografato storto diventa un rettangolo dritto
 - **Filtri**: Migliorata (rimuove ombre e dominanti di colore, testo più nitido), Originale, Grigi, Bianco e nero
+- **Anteprima** del documento prima di creare il PDF, con ingrandimento al tocco
 - Rotazione, riordino ed eliminazione delle pagine
 - **PDF** in formato A4 o adattato all'immagine, con 3 livelli di qualità
 - **Condividi** il PDF (WhatsApp, email, Drive…) con il menu di condivisione del telefono, oppure salvalo

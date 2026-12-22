@@ -63,6 +63,12 @@ button, select, input { font: inherit; color: inherit; }
 #edit-img { max-width: calc(100% - 24px); max-height: calc(100% - 24px); object-fit: contain;
   box-shadow: 0 2px 16px rgba(0,0,0,.5); background: #fff; }
 
+.sheets { flex: 1; overflow: auto; padding: 14px; background: #0c0d10; }
+.sheet { width: 100%; max-width: 640px; margin: 0 auto 14px; background: #fff; cursor: zoom-in; }
+.sheet img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.sheets.zoom .sheet { width: 250%; max-width: none; cursor: zoom-out; }
+.btn.wide { width: 100%; margin: 6px 0 8px; }
+
 .filters { display: flex; gap: 8px; padding: 10px 12px; background: var(--panel);
   overflow-x: auto; justify-content: center; border-top: 1px solid #000; }
 .filters button { background: var(--panel-2); border: 2px solid transparent; border-radius: 999px;

@@ -49,7 +49,8 @@ window.addEventListener('popstate', () => {
   if (ignorePop) { ignorePop = false; return; }
   pushed = false;
   if ($('#crop').classList.contains('active')) cropCancel();
-  else if ($('#edit').classList.contains('active')) goHome();
+  else if ($('#edit').classList.contains('active')) advance();
+  else if ($('#preview').classList.contains('active')) goHome();
 });
 
 // ---------- pagine ----------
@@ -138,7 +139,7 @@ function renderHome() {
   });
   $('#empty').hidden = pages.length > 0;
   $('#btn-pdf').disabled = pages.length === 0;
-  $('#btn-clear').hidden = pages.length === 0;
+  $('#btn-clear').hidden = $('#btn-preview').hidden = pages.length === 0;
 }
 
 async function movePage(i, dir) {
@@ -154,27 +155,59 @@ function goHome() {
   renderHome();
 }
 
-async function handleFiles(files, { openCrop }) {
+// Foto in attesa: ognuna passa da ritaglio e anteprima prima della successiva
+let queue = [], queueTotal = 0;
+
+async function handleFiles(files) {
   files = [...files].filter(f => f.type.startsWith('image/') || !f.type);
   if (!files.length) return;
-  if (files.length === 1 && openCrop) {
-    const page = await busy('Caricamento…', () => createPage(files[0]));
-    openCropScreen(page, true);
-    return;
+  if (!queue.length) queueTotal = 0;
+  queue.push(...files);
+  queueTotal += files.length;
+  await nextInQueue();
+}
+
+/** Apre il ritaglio della prossima foto; a coda finita torna all'elenco. */
+async function nextInQueue() {
+  while (queue.length) {
+    const file = queue.shift();
+    try {
+      const page = await busy('Caricamento…', () => createPage(file));
+      openCropScreen(page, true);
+      return;
+    } catch (err) {
+      console.error(err);
+      toast(`Foto non leggibile: ${file.name}`, 4000);
+    }
   }
-  // importazione multipla: elabora tutto con il ritaglio automatico
-  let n = 0;
-  await busy('Importazione…', async () => {
-    for (const f of files) {
-      $('#busy-text').textContent = `Importazione ${++n}/${files.length}…`;
+  goHome();
+}
+
+const advance = () => nextInQueue().catch(fail);
+
+/** Ritaglio automatico per la foto corrente e tutte quelle rimaste. */
+async function autoCropAll() {
+  const current = crop.page;
+  current.corners = crop.corners.map(p => ({ ...p }));
+  let added = 0, bad = 0;
+  await busy('Elaborazione…', async () => {
+    await renderPage(current);
+    pages.push(current);
+    crop.page = null;
+    added++;
+    while (queue.length) {
+      $('#busy-text').textContent = `Ancora ${queue.length} foto…`;
       await nextFrame();
-      const page = await createPage(f);
-      await renderPage(page);
-      pages.push(page);
+      try {
+        const page = await createPage(queue.shift());
+        await renderPage(page);
+        pages.push(page);
+        added++;
+      } catch (err) { console.error(err); bad++; }
     }
   });
   goHome();
-  toast(`${files.length} pagine aggiunte. Tocca una pagina per correggerla.`);
+  toast(`Pagine aggiunte: ${added}.` + (bad ? ` Foto non leggibili: ${bad}.` : ' Tocca una pagina per correggerla.'), 4000);
 }
 
 // ---------- ritaglio ----------
@@ -186,6 +219,10 @@ function openCropScreen(page, isNew) {
   crop.isNew = isNew;
   crop.corners = page.corners.map(p => ({ ...p }));
   crop.img = srcCache.id === page.id ? srcCache.canvas : null;
+  const n = queueTotal - queue.length;
+  $('#crop-title').textContent = isNew && queueTotal > 1 ? `Ritaglia ${n} di ${queueTotal}` : 'Ritaglia';
+  $('#crop-cancel').textContent = isNew && queue.length ? 'Salta' : 'Annulla';
+  $('#crop-all').hidden = !(isNew && queue.length);
   showScreen('crop');
   if (!crop.img) getSrcCanvas(page).then(c => { crop.img = c; drawCrop(); });
   else drawCrop();
@@ -314,9 +351,10 @@ $('#crop-full').onclick = () => { crop.corners = fullCorners(); drawCrop(); };
 function cropCancel() {
   const { page, isNew } = crop;
   crop.page = null;
-  if (isNew || !page) goHome();
+  if (isNew || !page) advance();
   else openEdit(page);
 }
+$('#crop-all').onclick = () => autoCropAll().catch(fail);
 $('#crop-cancel').onclick = cropCancel;
 
 $('#crop-ok').onclick = () => busy('Raddrizzo la pagina…', async () => {
@@ -336,6 +374,7 @@ function openEdit(page) {
   const idx = pages.indexOf(page);
   $('#edit-title').textContent = `Pagina ${idx + 1} di ${pages.length}`;
   $('#edit-img').src = thumbs.get(page.id);
+  $('#edit-done').textContent = queue.length ? 'Prossima' : 'Fatto';
   renderFilters();
   showScreen('edit');
 }
@@ -370,32 +409,63 @@ $('#edit-rotate').onclick = () => {
   updateEdit('Ruoto…').catch(fail);
 };
 $('#edit-crop').onclick = () => openCropScreen(editPage, false);
-$('#edit-done').onclick = goHome;
+$('#edit-done').onclick = advance;
 $('#edit-delete').onclick = async () => {
   if (!confirm('Eliminare questa pagina?')) return;
   await removePage(editPage);
-  goHome();
+  advance();
 };
 
 // ---------- input foto ----------
-function bindInput(sel, opts) {
+function bindInput(sel) {
   const input = $(sel);
   input.addEventListener('change', () => {
     const files = [...input.files];
     input.value = '';
-    handleFiles(files, opts).catch(fail);
+    handleFiles(files).catch(fail);
   });
 }
-bindInput('#in-camera', { openCrop: true });
-bindInput('#in-camera-next', { openCrop: true });
-bindInput('#in-gallery', { openCrop: true });
-bindInput('#in-gallery-next', { openCrop: true });
+['#in-camera', '#in-camera-next', '#in-gallery', '#in-gallery-next'].forEach(bindInput);
 
 $('#btn-clear').onclick = async () => {
   if (!confirm(`Eliminare tutte le ${pages.length} pagine?`)) return;
   for (const p of [...pages]) await removePage(p);
   renderHome();
 };
+
+// ---------- anteprima documento ----------
+function openPreview() {
+  const box = $('#sheets');
+  const a4 = $('#pdf-size').value === 'a4';
+  box.classList.remove('zoom');
+  box.innerHTML = '';
+  pages.forEach((p, i) => {
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    // stesse proporzioni della pagina nel PDF
+    sheet.style.aspectRatio = !a4 ? `${p.w} / ${p.h}` : p.w > p.h ? '841.89 / 595.28' : '595.28 / 841.89';
+    const img = document.createElement('img');
+    img.src = thumbs.get(p.id);
+    img.alt = `Pagina ${i + 1}`;
+    sheet.append(img);
+    sheet.onclick = e => {
+      // ingrandisce attorno al punto toccato
+      const r = sheet.getBoundingClientRect();
+      const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      box.classList.toggle('zoom');
+      const n = sheet.getBoundingClientRect(), b = box.getBoundingClientRect();
+      box.scrollLeft += n.left + n.width * fx - (b.left + b.width / 2);
+      box.scrollTop += n.top + n.height * fy - (b.top + b.height / 2);
+    };
+    box.append(sheet);
+  });
+  $('#preview-title').textContent = `Anteprima · ${pages.length} pag.`;
+  showScreen('preview');
+  box.scrollTop = box.scrollLeft = 0;
+}
+$('#btn-preview').onclick = () => { $('#pdf-name').value = ''; openPreview(); };
+$('#preview-back').onclick = goHome;
+$('#preview-pdf').onclick = () => openPdf();
 
 // ---------- PDF ----------
 const dlg = $('#pdf-dialog');
@@ -446,11 +516,13 @@ function currentFile() {
   return pdfFile.name === name ? pdfFile : new File([pdfFile], name, { type: 'application/pdf' });
 }
 
-$('#btn-pdf').onclick = () => {
-  $('#pdf-name').value = defaultName();
+function openPdf() {
+  if (!$('#pdf-name').value.trim()) $('#pdf-name').value = defaultName();
   dlg.showModal();
   preparePdf().catch(fail);
-};
+}
+$('#btn-pdf').onclick = () => { $('#pdf-name').value = ''; openPdf(); };
+$('#pdf-preview').onclick = () => { dlg.close(); openPreview(); };
 $('#pdf-size').onchange = () => preparePdf().catch(fail);
 $('#pdf-quality').onchange = () => preparePdf().catch(fail);
 

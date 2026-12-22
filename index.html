@@ -20,6 +20,7 @@
     <header class="bar">
       <h1>Scanner</h1>
       <button id="btn-clear" class="ghost" hidden>Svuota</button>
+      <button id="btn-preview" class="ghost strong" hidden>Anteprima</button>
     </header>
     <main id="pages" class="pages"></main>
     <div id="empty" class="empty">
@@ -45,13 +46,14 @@
   <section id="crop" class="screen">
     <header class="bar">
       <button id="crop-cancel" class="ghost">Annulla</button>
-      <h1>Ritaglia</h1>
+      <h1 id="crop-title">Ritaglia</h1>
       <button id="crop-ok" class="ghost strong">Avanti</button>
     </header>
     <div class="stage"><canvas id="crop-canvas"></canvas></div>
     <footer class="bar bottom tools">
       <button id="crop-auto" class="tool">Rileva</button>
       <button id="crop-full" class="tool">Tutta</button>
+      <button id="crop-all" class="tool" hidden>Auto per tutte</button>
     </footer>
   </section>
 
@@ -78,6 +80,16 @@
     </footer>
   </section>
 
+  <!-- Anteprima documento -->
+  <section id="preview" class="screen">
+    <header class="bar">
+      <button id="preview-back" class="ghost">Indietro</button>
+      <h1 id="preview-title">Anteprima</h1>
+      <button id="preview-pdf" class="ghost strong">PDF</button>
+    </header>
+    <div id="sheets" class="sheets"></div>
+  </section>
+
   <!-- Esporta -->
   <dialog id="pdf-dialog">
     <form method="dialog">
@@ -99,6 +111,7 @@
         </select>
       </label>
       <p id="pdf-info" class="muted"></p>
+      <button id="pdf-preview" type="button" class="btn secondary wide">Anteprima</button>
       <div class="row">
         <button value="cancel" class="btn secondary">Annulla</button>
         <button id="pdf-download" value="download" class="btn secondary">Salva</button>
