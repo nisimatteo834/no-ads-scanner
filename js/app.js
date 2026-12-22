@@ -389,6 +389,7 @@ function bindInput(sel, opts) {
 bindInput('#in-camera', { openCrop: true });
 bindInput('#in-camera-next', { openCrop: true });
 bindInput('#in-gallery', { openCrop: true });
+bindInput('#in-gallery-next', { openCrop: true });
 
 $('#btn-clear').onclick = async () => {
   if (!confirm(`Eliminare tutte le ${pages.length} pagine?`)) return;
